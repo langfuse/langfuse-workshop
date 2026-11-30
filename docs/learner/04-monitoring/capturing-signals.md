@@ -1,25 +1,27 @@
 ---
-title: "Workshop: 4.2 Capturing Signals"
+title: "Workshop: 4.3 Capturing Signals"
 description: "Score user disagreement and all-caps frustration on production traces so the turns worth reading stand out."
 ---
 
-# 4.2 Capturing signals
+# 4.3 Capturing signals
 
 ## Why capture signals
 
-Once traces are coming in, you want a judgment on them that does not require opening each one. A production signal is something the user does or says that indicates whether the turn felt good or bad: a correction, a retry, a request for a human, a thank-you. Stored as a score on that trace, it is a way to find the rows worth reading.
+Once traces are coming in, you want a judgment on them without opening each one. A production signal is something the user does or says that shows whether a turn went well: a correction, a retry, a request for a human, a thank-you. Stored as a score on the trace, it points you to the rows worth reading. Start with the negative ones: a user rarely corrects an answer they were happy with.
 
-Signals are different from a quality rubric you wrote ahead of time. They measure how the user reacted at the moment of use, including reactions you had not thought to score. Negative signals are the ones to open individually. A user rarely corrects an answer they were happy with.
-
-For Specs we capture two conversation signals. Some of Dad's messages push back on the steps, and some are written in all caps. These two scores are how you find those turns without opening every trace.
-
-- **User disagreement:** Dad pushes back ("No, that menu isn't there"). Either the agent gave the wrong steps or the app is showing its limits.
-- **All-caps frustration:** Dad writes something like "THIS STILL ISNT WORKING". A long run of capital letters is a cheap deterministic clue that the conversation may need extra attention. It is a triage hint, not proof that Dad is angry.
+On Sentiment in [section 4.2 Detect topics and issues](./topics.md), frustration showed up as its own tiles, including all-caps lines and pushback on the steps. These scores are how you find those turns without opening the map.
 
 Complementary materials:
 
 - Docs: [Evaluate production traffic](https://langfuse.com/docs/evaluation/get-started/online)
 - Academy: [Capturing signals](https://langfuse.com/academy/monitoring/capturing-signals)
+
+## Goal
+
+Capture two conversation signals for Specs, so you can find these turns without opening every trace:
+
+- **User disagreement:** Dad pushes back ("No, that menu isn't there"). Either the agent gave the wrong steps or the app is showing its limits.
+- **All-caps frustration:** Dad writes something like "THIS STILL ISNT WORKING". A long run of capital letters is a cheap deterministic clue that the conversation may need extra attention. It is a triage hint, not proof that Dad is angry.
 
 ## Starting point
 
@@ -27,9 +29,9 @@ Complementary materials:
 git checkout checkpoint/04-monitoring
 ```
 
-## Add the model connection
+## Step 0: Set up the evaluator model
 
-The disagreement judge needs a model connection on the project. The keys in `.env` do not fill that list. Use the same model credential as the app. When both are set, use the Langfuse gateway key.
+The disagreement judge needs a model connection on the project. The keys in `.env` do not fill that list. [Section 4.2 Detect topics and issues](./topics.md) adds this connection. If it is already there, keep it and continue. If you skipped that section, add it now with the same model credential as the app. When both are set, use the Langfuse gateway key.
 
 - **Langfuse AI Gateway** — **API Key** is `LANGFUSE_GATEWAY_KEY`. Open **Advanced settings** and set **API Base URL** to the gateway OpenAI route. On EU Cloud that is `https://gateway.cloud.langfuse.com/openai/v1`. For another region, use `LANGFUSE_GATEWAY_HOST` plus `/openai/v1`.
 - **OpenAI** — **API Key** is `OPENAI_API_KEY`. Leave **API Base URL** blank so Langfuse uses `https://api.openai.com/v1`.
@@ -46,9 +48,7 @@ If a connection is already there, keep it and continue.
 
 Keep the API key in the Langfuse secret field only. Do not paste it into workshop transcripts or shared notes.
 
-## The evaluator model
-
-Use the connection you just added. When the wizard asks you to pick a model, choose that connection and **5.6 Luna** (`gpt-5.6-luna`). The picker shows `{provider name} / gpt-5.6-luna`.
+When the evaluator wizard in Step 1 asks you to pick a model, choose this connection and **5.6 Luna** (`gpt-5.6-luna`). The picker shows `{provider name} / gpt-5.6-luna`.
 
 ![Pick the evaluator model in the Set up evaluator wizard. Choose 5.6 Luna.](../../images/monitoring/default-evaluation-model.png)
 
@@ -100,7 +100,7 @@ Code evaluators are a good fit for that pattern: no model call, no prompt design
 
 This evaluator runs as TypeScript inside Langfuse's sandbox, so it does not use the model connection.
 
-## Verify
+## Step 3: Verify the monitors
 
 ```bash
 npm run dev

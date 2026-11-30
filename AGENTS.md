@@ -24,13 +24,11 @@ What to propagate:
 
 | Change type | Propagate to checkpoints? | How |
 | --- | --- | --- |
-| Shared tooling / config present on every milestone (`package.json` scripts, root tooling, env loading helpers used before a step diverges) | Yes: every tag that still has the old state | Checkout each tag, apply the same change, commit, force-move the tag, push |
-| `docs/` or `README.md` | Yes: every tag | `./scripts/sync-checkpoint-docs.sh --push` after the change is on the source branch/`main` |
-| `AGENTS.md` | Yes: every tag | Included in `./scripts/sync-checkpoint-docs.sh` |
-| Milestone-only app code (for example tracing wrappers that only exist from `02-tracing` onward) | Only tags that already contain that code path | Patch those tags; do not invent the feature on earlier milestones |
-| Docs-only clarification with no app impact | Yes: all tags via the docs sync script | Keep milestone app trees unchanged |
+| Anything outside the milestone files (`docs/`, `README.md`, `AGENTS.md`, `package.json`, `scripts/`, `data/`, client code, shared server code) | Yes: every tag | Automatic: the `Sync checkpoint tags` action copies `main` onto every tag |
+| Shared content inside a milestone file (for example the `SYSTEM_PROMPT`) | Yes: every tag | Keep it between `// checkpoint-sync:begin <name>` and `// checkpoint-sync:end <name>`; the sync copies that region |
+| Milestone-only app code (for example tracing wrappers that only exist from `02-tracing` onward) | Only tags that already contain that code path | Lives in the milestone files, which the sync leaves alone; patch those tags by hand and do not invent the feature on earlier milestones |
 
-Do not stop at a PR to `main` when checkpoints still carry the old shared state. Document force-moved tag tips in the PR when you update them.
+Do not stop at a PR to `main` when checkpoints still carry the old shared state. After the merge, check that the action run succeeded. Document force-moved tag tips in the PR when you update tags by hand.
 
 ### Other change rules
 
@@ -43,6 +41,7 @@ Do not stop at a PR to `main` when checkpoints still carry the old shared state.
 ## Documentation scope
 
 - Keep the root `README.md` focused on learners and instructors: workshop scope, entry points, module map, and minimal checkpoint usage.
+- Learner lessons open with `## Why …` (why the practice matters), then `## Goal` (what this lab achieves), then `## Starting point` (the checkout), then the numbered steps.
 - Do not recreate overview files such as `docs/README.md`, `docs/learner/README.md`, or `docs/checkpoints.md`. Put learner-facing overview content in the root README or the learner lessons; put facilitator content in instructor lessons; put maintainer-only checkpoint strategy here.
 
 ## Checkpoint strategy
@@ -58,7 +57,7 @@ Canonical progression:
 - `01-base-app`: working Dad IT Support Agent on the official OpenAI SDK, with one fixed Dad context, two local tools, and no Langfuse tracing yet.
 - `02-tracing`: learners add Langfuse tracing on top of the base app with OpenTelemetry setup, `observeOpenAI(new OpenAI())`, `observe(...)` wrappers around app/tool functions, and optional `propagateAttributes(...)` for user/session metadata.
 - `03-prompt-management`: learners replace the code-only prompt path with a Langfuse-managed prompt plus local fallback.
-- `04-monitoring`: starts from the traced app and stable message-array trace shape. The overview introduces dashboards, error analysis, and production signals. Error analysis seeds 20 traces with `npm run langfuse:seed:error-analysis` (7 ordinary one-turn answers and 13 single-failure traces: out-of-scope replies, impersonation, and lengthy responses), then an annotation queue with open coding (Text) and pass/fail (Categorical), and Halo clusters the notes, creates the category scores, and builds the frequency dashboard. Capturing signals is the evaluator setup: learners add the model connection (gateway key with the gateway base URL, or an OpenAI key with the base URL left blank), then variable mapping and Langfuse UI, on those message-array observations.
+- `04-monitoring`: starts from the traced app and stable message-array trace shape. The overview introduces dashboards, error analysis, topics, and production signals. Error analysis seeds 20 traces with `npm run langfuse:seed:error-analysis` (7 ordinary one-turn answers and 13 single-failure traces: out-of-scope replies, impersonation, and lengthy responses), then an `error analysis` annotation queue with `open coding` (Text) and `pass or fail` (Categorical), which `npm run langfuse:seed:error-analysis:annotations` can fill for learners short on time, and Halo clusters the notes, creates the category scores, and builds the frequency dashboard. Topics seeds 200 traces with `npm run langfuse:seed:topics` (110 ordinary iPhone requests, 60 laptop requests split evenly between printing and laptop Wi-Fi, each answered with a Windows path and an Apple path, and 30 stuck follow-ups that repeat the same steps; at least 40% of the batch has Dad sounding frustrated). Learners add the model connection in that section: a gateway key with the gateway base URL, or an OpenAI key with the base URL left blank. Capturing signals reuses it, then sets up variable mapping and the Langfuse UI evaluators on those message-array observations.
 - `05-dataset` ("Build eval datasets"): decides what to evaluate (correct answers and reply/defer/follow-up behavior), then seeds 25 items with message-array inputs plus expected outputs. 9 come from the `04-monitoring` error-analysis traces, including multi-turn ones (`metadata.source: "error-analysis"`); 16 are starter cases (`"starter"`).
 - `06-experiments`: runs the app against the Langfuse dataset with the SDK experiment runner and two `runExperiment` callback evaluators, one per goal from `05-dataset`: `behavior_match` (OpenAI Decisions API label plus deterministic exact match against `expectedBehavior`) and an in-script LLM-as-a-judge `correctness` score used as the regression check. Platform evaluators are optional bonus only (they need existing experiment data to configure).
 - `07-evaluation`: publishes the more specific prompt from the end of `04-monitoring` error analysis (`WORKSHOP_PROMPT_VARIANT=error-analysis`), reruns the same dataset, and compares the baseline run from `06-experiments` against it with the same `behavior_match` and `correctness` callback scores side by side.
@@ -78,18 +77,24 @@ Recommended jump patterns:
 - Full workshop: walk through all checkpoints in order.
 - Catch-up jump: if a group gets stuck in tracing, jump straight to `checkpoint/04-monitoring` or `checkpoint/05-dataset` and continue from there.
 
-## Refreshing checkpoint docs and agent notes
+## Syncing checkpoint tags
 
-Learner/instructor docs, `README.md`, and `AGENTS.md` live on `main` and are copied onto every `checkpoint/*` tag so a mid-workshop checkout still shows current instructions and maintainer rules. App code at each checkpoint stays on that milestone; only `docs/`, `README.md`, and `AGENTS.md` move forward with `main` through this script.
+Every `checkpoint/*` tag is `main`'s tree except for its milestone files: the files whose code the next lesson changes. `scripts/sync-checkpoints.sh` sets this list in `milestone_files()`:
 
-After those files land on `main` (or on the branch you want to sync from), refresh the tags:
+| Tags | Milestone files (kept from the tag) |
+| --- | --- |
+| `00-setup`, `01-base-app`, `02-tracing` | `src/server/index.ts`, `src/server/support-agent.ts`, `src/server/tools.ts` (untraced) |
+| `03-prompt-management` | `src/server/support-agent.ts`, `src/server/tools.ts` (no Langfuse prompt fetch) |
+| `04-monitoring` onward | none (equal to `main`) |
+
+Inside a milestone file, regions marked `// checkpoint-sync:begin <name>` / `// checkpoint-sync:end <name>` still come from `main`. The sync fails if `main` has a region that a tag's milestone file lacks. When a new lesson starts editing a file, add it to `milestone_files()` for the earlier tags.
+
+The `Sync checkpoint tags` GitHub Action (`.github/workflows/sync-checkpoints.yml`) runs on every push to `main` (and by hand). It runs `npm ci`, then `./scripts/sync-checkpoints.sh --verify --push`. Each changed tag gets one commit, must pass `npm run typecheck`, and is force-moved. All moved tags are pushed together, and only once every tag has passed. `.github/` stays on `main` only.
+
+To run it locally (clean working tree required):
 
 ```bash
-./scripts/sync-checkpoint-docs.sh --push
+./scripts/sync-checkpoints.sh --verify          # update local tags only
+./scripts/sync-checkpoints.sh --verify --push   # also force-push them
+SOURCE_REF=my-branch ./scripts/sync-checkpoints.sh --verify
 ```
-
-Without `--push`, the script updates local tags only. The script requires a clean working tree and force-moves the canonical checkpoint tags.
-
-The `Sync checkpoint tags` GitHub Action (`.github/workflows/sync-checkpoints.yml`) runs this script with `--push` on every push to `main` that touches `docs/`, `README.md`, or `AGENTS.md`, and can also be started by hand. When a push changes other files, it only posts a warning listing them; those still need the manual tag patches below.
-
-For shared implementation changes that are not covered by that script (for example `package.json` scripts), update each affected checkpoint tag manually: checkout the tag, apply the same change, commit, force-move the tag, and push it. Then still run the docs sync if docs or `AGENTS.md` also changed.

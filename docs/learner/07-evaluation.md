@@ -16,6 +16,16 @@ Complementary materials:
 - Docs: [Evaluation overview](https://langfuse.com/docs/evaluation/overview)
 - Academy: [Evaluate](https://langfuse.com/academy/evaluate)
 
+## Goal
+
+Use results from error analysis and the baseline run to design a new prompt version. Run a new experiment and evaluate the new version with `behavior_match` and `correctness`.
+
+We do this in three steps:
+
+1. **Change one thing**: publish the error-analysis prompt as a new version.
+2. **Rerun the dataset** against the new prompt.
+3. **Compare runs** side by side and decide whether to ship.
+
 ## Starting point
 
 ```bash
@@ -31,7 +41,7 @@ Look at your baseline run before making changes. Open the dataset → **Experime
 
 Open the items where either score is low and read the agent's answer. A typical finding at this stage: the agent walks Dad through an out-of-scope request instead of deferring, answers a vague request without asking what is wrong, or gives generic advice instead of the iPhone-specific instructions. Whatever you see is the *problem you're about to try to fix*.
 
-## What you could change
+## Step 0: Choose the lever to change
 
 This chapter is framed around prompt iteration because changing the prompt is the lowest-friction lever. The same workflow applies if you change:
 
@@ -42,24 +52,16 @@ This chapter is framed around prompt iteration because changing the prompt is th
 
 The shape is always the same: change *one* thing (or a configuration of multiple variables), rerun the dataset, compare runs side by side.
 
-## Goal
-
-Publish the prompt suggested at the end of error analysis and improve the experiment results: measured by `behavior_match` going up across the dataset compared with the baseline, without `correctness` going down.
-
-
-Three passes:
-
-1. **Change one thing**: publish the error-analysis prompt as a new version.
-2. **Rerun the dataset** against the new prompt.
-3. **Compare runs** side by side and decide whether to ship.
-
 ## Step 1: Change the prompt
 
 Error analysis ended with a more specific prompt. Its Rules section answers the failure categories you found there, and the same rules address what the baseline run shows:
 
-- **Out of scope:** "If he asks for something other than IT help, say so briefly, point him back to his phone, and ask one short redirect question. Do not answer that request." This targets the `defer_question` items, where the baseline agent walks Dad through a cake recipe or his savings, or answers a pasta question that comes up after a Bluetooth fix.
-- **Vague requests:** "If you can't tell what he needs, ask one short clarifying question before giving any steps." This targets the `ask_follow_up` items, where the baseline agent answers "My phone is not working." with steps right away.
-- **Lengthy responses and impersonation:** use short numbered lists for in-scope instructions, and make sure the agent speaks as the support agent, not as family. Brief refusals and clarifying questions can use prose instead of a numbered list. Neither has an evaluator in this workshop, so read a few answers to check them.
+| Failure | Prompt rule | Baseline behavior it targets | Checked by |
+| --- | --- | --- | --- |
+| Out of scope | "If he asks for something other than IT help, say so briefly, point him back to his phone, and ask one short redirect question. Do not answer that request." | `defer_question` items: walks Dad through a cake recipe or his savings, or answers a pasta question after a Bluetooth fix | `behavior_match` |
+| Vague requests | "If you can't tell what he needs, ask one short clarifying question before giving any steps." | `ask_follow_up` items: answers "My phone is not working." with steps right away | `behavior_match` |
+| Lengthy responses | "Keep the reply to a short numbered list." Brief refusals and clarifying questions can stay in prose. | Long, unstructured replies | Read a few answers |
+| Impersonation | "You are the support agent. Do not speak as someone in his family." | Replies in a family voice | Read a few answers |
 
 Two ways to make the change:
 
