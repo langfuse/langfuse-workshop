@@ -39,12 +39,18 @@ Open [Tracing](https://cloud.langfuse.com/project/~/traces) if you want to inspe
 
 ## Step 2: Add the model connection
 
-Topics needs an LLM connection in the project. Add an OpenAI connection before editing the map. [Section 4.3 Capturing signals](./capturing-signals.md) uses this same connection.
+Topics needs an LLM connection in the project. Add it before editing the map. [Section 4.3 Capturing signals](./capturing-signals.md) uses this same connection. Use the same model credential as the app. When both are set, use the Langfuse gateway key.
+
+- **Langfuse AI Gateway** — **API Key** is `LANGFUSE_GATEWAY_KEY`. Open **Advanced settings** and set **API Base URL** to the gateway OpenAI route. On EU Cloud that is `https://gateway.cloud.langfuse.com/openai/v1`. For another region, use `LANGFUSE_GATEWAY_HOST` plus `/openai/v1`.
+- **OpenAI** — **API Key** is `OPENAI_API_KEY`. Leave **API Base URL** blank so Langfuse uses `https://api.openai.com/v1`.
 
 1. In Langfuse, open **Project Settings → LLM Connections**.
 2. Click **Add LLM Connection**.
-3. Choose OpenAI, name the connection, and paste your OpenAI API key into the secret field.
-4. Save the connection.
+3. Set **LLM adapter** to **OpenAI**.
+4. Set **Provider name** to a name without a colon, such as `langfuse` for the gateway key or `openai` for an OpenAI key.
+5. Paste the chosen key into **API Key**.
+6. Open **Advanced settings**. Set **API Base URL** only for the gateway key, as above. Leave **Use Responses API** off. This workshop uses Chat Completions.
+7. Save the connection.
 
 If a connection is already there, keep it and continue.
 

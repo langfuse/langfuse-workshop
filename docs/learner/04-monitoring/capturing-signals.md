@@ -31,18 +31,24 @@ git checkout checkpoint/04-monitoring
 
 ## Step 0: Set up the evaluator model
 
-The disagreement judge needs a model connection on the project. The keys in `.env` do not fill that list. [Section 4.2 Detect topics and issues](./topics.md) adds this connection. If it is already there, keep it and continue. If you skipped that section, add it now.
+The disagreement judge needs a model connection on the project. The keys in `.env` do not fill that list. [Section 4.2 Detect topics and issues](./topics.md) adds this connection. If it is already there, keep it and continue. If you skipped that section, add it now with the same model credential as the app. When both are set, use the Langfuse gateway key.
+
+- **Langfuse AI Gateway** — **API Key** is `LANGFUSE_GATEWAY_KEY`. Open **Advanced settings** and set **API Base URL** to the gateway OpenAI route. On EU Cloud that is `https://gateway.cloud.langfuse.com/openai/v1`. For another region, use `LANGFUSE_GATEWAY_HOST` plus `/openai/v1`.
+- **OpenAI** — **API Key** is `OPENAI_API_KEY`. Leave **API Base URL** blank so Langfuse uses `https://api.openai.com/v1`.
 
 1. In Langfuse, open **Project Settings → LLM Connections**.
 2. Click **Add LLM Connection**.
-3. Choose OpenAI, name the connection, and paste your OpenAI API key into the secret field.
-4. Save the connection.
+3. Set **LLM adapter** to **OpenAI**.
+4. Set **Provider name** to a name without a colon, such as `langfuse` for the gateway key or `openai` for an OpenAI key.
+5. Paste the chosen key into **API Key**.
+6. Open **Advanced settings**. Set **API Base URL** only for the gateway key, as above. Leave **Use Responses API** off. This workshop uses Chat Completions.
+7. Save the connection.
 
 If a connection is already there, keep it and continue.
 
 Keep the API key in the Langfuse secret field only. Do not paste it into workshop transcripts or shared notes.
 
-When the evaluator wizard in Step 1 asks you to pick a model, choose this connection and **5.6 Luna** (`gpt-5.6-luna`).
+When the evaluator wizard in Step 1 asks you to pick a model, choose this connection and **5.6 Luna** (`gpt-5.6-luna`). The picker shows `{provider name} / gpt-5.6-luna`.
 
 ![Pick the evaluator model in the Set up evaluator wizard. Choose 5.6 Luna.](../../images/monitoring/default-evaluation-model.png)
 
@@ -92,7 +98,7 @@ Code evaluators are a good fit for that pattern: no model call, no prompt design
 3. Run a test on the evaluator.
 4. Click on **Create Evaluator** and then on execute.
 
-This evaluator runs as TypeScript inside Langfuse's sandbox, so it does not use the OpenAI connection.
+This evaluator runs as TypeScript inside Langfuse's sandbox, so it does not use the model connection.
 
 ## Step 3: Verify the monitors
 
